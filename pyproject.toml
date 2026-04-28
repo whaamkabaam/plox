@@ -10,3 +10,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["plox*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
