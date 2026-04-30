@@ -1,13 +1,14 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
-    Expr, Binary, Grouping, Literal, Unary, Variable,
+    Expr, Binary, Grouping, Literal, Unary, Variable, Assign,
     Stmt, Print, Expression, Var,
 )
+from plox.environment import Environment
 
 
 class Interpreter:
     def __init__(self):
-        self.globals = {}
+        self.environment = Environment()
 
     def interpret(self, statements):
         for stmt in statements:
@@ -22,16 +23,18 @@ class Interpreter:
                 self._evaluate(expr)
             case Var(name, initializer):
                 value = None if initializer is None else self._evaluate(initializer)
-                self.globals[name.lexeme] = value
+                self.environment.define(name.lexeme, value)
 
     def _evaluate(self, expr):
         match expr:
             case Literal(value):
                 return value
             case Variable(name):
-                if name.lexeme not in self.globals:
-                    raise RuntimeError(f"undefined variable '{name.lexeme}'")
-                return self.globals[name.lexeme]
+                return self.environment.get(name.lexeme)
+            case Assign(name, value_expr):
+                v = self._evaluate(value_expr)
+                self.environment.assign(name.lexeme, v)
+                return v
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):

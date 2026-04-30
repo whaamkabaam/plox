@@ -1,6 +1,6 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
-    Expr, Binary, Grouping, Literal, Unary, Variable,
+    Expr, Binary, Grouping, Literal, Unary, Variable, Assign,
     Stmt, Print, Expression, Var,
 )
 
@@ -45,7 +45,17 @@ class Parser:
         return Expression(expr)
 
     def _expression(self):
-        return self._equality()
+        return self._assignment()
+
+    def _assignment(self):
+        expr = self._equality()
+        if self._match(TokenType.EQUAL):
+            equals = self._previous()
+            value = self._assignment()
+            if isinstance(expr, Variable):
+                return Assign(expr.name, value)
+            raise RuntimeError(f"invalid assignment target at line {equals.line}")
+        return expr
 
     def _equality(self):
         expr = self._comparison()

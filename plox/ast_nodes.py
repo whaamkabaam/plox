@@ -37,6 +37,12 @@ class Variable(Expr):
     name: Token
 
 
+@dataclass(frozen=True)
+class Assign(Expr):
+    name: Token
+    value: Expr
+
+
 class Stmt:
     pass
 
