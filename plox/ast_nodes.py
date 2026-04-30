@@ -30,3 +30,28 @@ class Literal(Expr):
 class Unary(Expr):
     operator: Token
     right: Expr
+
+
+@dataclass(frozen=True)
+class Variable(Expr):
+    name: Token
+
+
+class Stmt:
+    pass
+
+
+@dataclass(frozen=True)
+class Print(Stmt):
+    expression: Expr
+
+
+@dataclass(frozen=True)
+class Expression(Stmt):
+    expression: Expr
+
+
+@dataclass(frozen=True)
+class Var(Stmt):
+    name: Token
+    initializer: object

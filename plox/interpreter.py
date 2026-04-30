@@ -1,15 +1,37 @@
 from plox.tokens import Token, TokenType
-from plox.ast_nodes import Expr, Binary, Grouping, Literal, Unary
+from plox.ast_nodes import (
+    Expr, Binary, Grouping, Literal, Unary, Variable,
+    Stmt, Print, Expression, Var,
+)
 
 
 class Interpreter:
-    def interpret(self, expr):
-        return self._evaluate(expr)
+    def __init__(self):
+        self.globals = {}
+
+    def interpret(self, statements):
+        for stmt in statements:
+            self._execute(stmt)
+
+    def _execute(self, stmt):
+        match stmt:
+            case Print(expr):
+                value = self._evaluate(expr)
+                print(self._stringify(value))
+            case Expression(expr):
+                self._evaluate(expr)
+            case Var(name, initializer):
+                value = None if initializer is None else self._evaluate(initializer)
+                self.globals[name.lexeme] = value
 
     def _evaluate(self, expr):
         match expr:
             case Literal(value):
                 return value
+            case Variable(name):
+                if name.lexeme not in self.globals:
+                    raise RuntimeError(f"undefined variable '{name.lexeme}'")
+                return self.globals[name.lexeme]
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):
@@ -49,3 +71,17 @@ class Interpreter:
 
     def _is_equal(self, a, b):
         return a == b
+
+    def _stringify(self, value):
+        if value is None:
+            return "nil"
+        if value is True:
+            return "true"
+        if value is False:
+            return "false"
+        if isinstance(value, float):
+            s = str(value)
+            if s.endswith(".0"):
+                return s[:-2]
+            return s
+        return str(value)

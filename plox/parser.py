@@ -1,5 +1,8 @@
 from plox.tokens import Token, TokenType
-from plox.ast_nodes import Expr, Binary, Grouping, Literal, Unary
+from plox.ast_nodes import (
+    Expr, Binary, Grouping, Literal, Unary, Variable,
+    Stmt, Print, Expression, Var,
+)
 
 
 class Parser:
@@ -8,7 +11,38 @@ class Parser:
         self.current = 0
 
     def parse(self):
-        return self._expression()
+        statements = []
+        while not self._is_at_end():
+            statements.append(self._declaration())
+        return statements
+
+    def _declaration(self):
+        if self._match(TokenType.VAR):
+            return self._var_declaration()
+        return self._statement()
+
+    def _var_declaration(self):
+        name = self._consume(TokenType.IDENTIFIER, "expect variable name")
+        initializer = None
+        if self._match(TokenType.EQUAL):
+            initializer = self._expression()
+        self._consume(TokenType.SEMICOLON, "expect ';' after var declaration")
+        return Var(name, initializer)
+
+    def _statement(self):
+        if self._match(TokenType.PRINT):
+            return self._print_statement()
+        return self._expression_statement()
+
+    def _print_statement(self):
+        value = self._expression()
+        self._consume(TokenType.SEMICOLON, "expect ';' after value")
+        return Print(value)
+
+    def _expression_statement(self):
+        expr = self._expression()
+        self._consume(TokenType.SEMICOLON, "expect ';' after expression")
+        return Expression(expr)
 
     def _expression(self):
         return self._equality()
@@ -62,6 +96,8 @@ class Parser:
             return Literal(None)
         if self._match(TokenType.NUMBER, TokenType.STRING):
             return Literal(self._previous().literal)
+        if self._match(TokenType.IDENTIFIER):
+            return Variable(self._previous())
         if self._match(TokenType.LEFT_PAREN):
             expr = self._expression()
             self._consume(TokenType.RIGHT_PAREN, "expect ')' after expression")
