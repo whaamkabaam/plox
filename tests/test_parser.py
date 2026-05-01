@@ -4,7 +4,10 @@ from plox.ast_nodes import Binary, Grouping, Literal, Unary
 
 
 def parse(source):
-    return Parser(Scanner(source).scan_tokens()).parse()
+    # parser now returns a list of statements
+    # for these tests we just want the inner expression
+    stmts = Parser(Scanner(source + ";").scan_tokens()).parse()
+    return stmts[0].expression
 
 
 def sexp(expr):
