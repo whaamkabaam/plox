@@ -1,7 +1,7 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign,
-    Stmt, Print, Expression, Var,
+    Stmt, Print, Expression, Var, Block,
 )
 
 
@@ -32,7 +32,16 @@ class Parser:
     def _statement(self):
         if self._match(TokenType.PRINT):
             return self._print_statement()
+        if self._match(TokenType.LEFT_BRACE):
+            return Block(self._block())
         return self._expression_statement()
+
+    def _block(self):
+        statements = []
+        while not self._check(TokenType.RIGHT_BRACE) and not self._is_at_end():
+            statements.append(self._declaration())
+        self._consume(TokenType.RIGHT_BRACE, "expect '}' after block")
+        return statements
 
     def _print_statement(self):
         value = self._expression()

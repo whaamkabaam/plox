@@ -1,7 +1,7 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign,
-    Stmt, Print, Expression, Var,
+    Stmt, Print, Expression, Var, Block,
 )
 from plox.environment import Environment
 
@@ -24,6 +24,12 @@ class Interpreter:
             case Var(name, initializer):
                 value = None if initializer is None else self._evaluate(initializer)
                 self.environment.define(name.lexeme, value)
+            case Block(statements):
+                previous = self.environment
+                self.environment = Environment(previous)
+                for s in statements:
+                    self._execute(s)
+                self.environment = previous
 
     def _evaluate(self, expr):
         match expr:

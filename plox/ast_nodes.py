@@ -61,3 +61,8 @@ class Expression(Stmt):
 class Var(Stmt):
     name: Token
     initializer: object
+
+
+@dataclass(frozen=True)
+class Block(Stmt):
+    statements: list
