@@ -1,14 +1,56 @@
+import time
+
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
-    Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical,
-    Stmt, Print, Expression, Var, Block, If, While,
+    Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
+    Stmt, Print, Expression, Var, Block, If, While, Function, Return,
 )
 from plox.environment import Environment
 
 
+class ReturnSignal(Exception):
+    def __init__(self, value):
+        self.value = value
+
+
+class LoxFunction:
+    def __init__(self, declaration, closure):
+        self.declaration = declaration
+        self.closure = closure
+
+    def call(self, interpreter, arguments):
+        env = Environment(self.closure)
+        for i, param in enumerate(self.declaration.params):
+            env.define(param.lexeme, arguments[i])
+        try:
+            interpreter._execute_block(self.declaration.body, env)
+        except ReturnSignal as r:
+            return r.value
+        return None
+
+    def arity(self):
+        return len(self.declaration.params)
+
+    def __str__(self):
+        return f"<fn {self.declaration.name.lexeme}>"
+
+
+class ClockNative:
+    def call(self, interpreter, arguments):
+        return time.time()
+
+    def arity(self):
+        return 0
+
+    def __str__(self):
+        return "<native fn clock>"
+
+
 class Interpreter:
     def __init__(self):
-        self.environment = Environment()
+        self.globals = Environment()
+        self.globals.define("clock", ClockNative())
+        self.environment = self.globals
 
     def interpret(self, statements):
         for stmt in statements:
@@ -25,11 +67,13 @@ class Interpreter:
                 value = None if initializer is None else self._evaluate(initializer)
                 self.environment.define(name.lexeme, value)
             case Block(statements):
-                previous = self.environment
-                self.environment = Environment(previous)
-                for s in statements:
-                    self._execute(s)
-                self.environment = previous
+                self._execute_block(statements, Environment(self.environment))
+            case Function(name, params, body):
+                fn = LoxFunction(stmt, self.environment)
+                self.environment.define(name.lexeme, fn)
+            case Return(keyword, value):
+                v = None if value is None else self._evaluate(value)
+                raise ReturnSignal(v)
             case If(condition, then_branch, else_branch):
                 if self._is_truthy(self._evaluate(condition)):
                     self._execute(then_branch)
@@ -58,6 +102,14 @@ class Interpreter:
                     if not self._is_truthy(lv):
                         return lv
                 return self._evaluate(right)
+            case Call(callee, paren, arguments):
+                callee_val = self._evaluate(callee)
+                args = [self._evaluate(a) for a in arguments]
+                if not hasattr(callee_val, "call"):
+                    raise RuntimeError(f"can only call functions and classes (line {paren.line})")
+                if len(args) != callee_val.arity():
+                    raise RuntimeError(f"expected {callee_val.arity()} args, got {len(args)} (line {paren.line})")
+                return callee_val.call(self, args)
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):
@@ -91,6 +143,15 @@ class Interpreter:
                 if t == TokenType.BANG_EQUAL:
                     return not self._is_equal(lv, rv)
         raise RuntimeError(f"unknown expression {expr}")
+
+    def _execute_block(self, statements, environment):
+        previous = self.environment
+        self.environment = environment
+        try:
+            for stmt in statements:
+                self._execute(stmt)
+        finally:
+            self.environment = previous
 
     def _is_truthy(self, value):
         # Lox: only nil and false are falsy. 0 and "" are truthy.

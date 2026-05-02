@@ -50,6 +50,13 @@ class Logical(Expr):
     right: Expr
 
 
+@dataclass(frozen=True)
+class Call(Expr):
+    callee: Expr
+    paren: Token
+    arguments: list
+
+
 class Stmt:
     pass
 
@@ -86,3 +93,16 @@ class If(Stmt):
 class While(Stmt):
     condition: Expr
     body: Stmt
+
+
+@dataclass(frozen=True)
+class Function(Stmt):
+    name: Token
+    params: list
+    body: list
+
+
+@dataclass(frozen=True)
+class Return(Stmt):
+    keyword: Token
+    value: object

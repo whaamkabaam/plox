@@ -1,7 +1,7 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
-    Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical,
-    Stmt, Print, Expression, Var, Block, If, While,
+    Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
+    Stmt, Print, Expression, Var, Block, If, While, Function, Return,
 )
 
 
@@ -17,9 +17,24 @@ class Parser:
         return statements
 
     def _declaration(self):
+        if self._match(TokenType.FUN):
+            return self._function("function")
         if self._match(TokenType.VAR):
             return self._var_declaration()
         return self._statement()
+
+    def _function(self, kind):
+        name = self._consume(TokenType.IDENTIFIER, f"expect {kind} name")
+        self._consume(TokenType.LEFT_PAREN, f"expect '(' after {kind} name")
+        params = []
+        if not self._check(TokenType.RIGHT_PAREN):
+            params.append(self._consume(TokenType.IDENTIFIER, "expect parameter name"))
+            while self._match(TokenType.COMMA):
+                params.append(self._consume(TokenType.IDENTIFIER, "expect parameter name"))
+        self._consume(TokenType.RIGHT_PAREN, "expect ')' after parameters")
+        self._consume(TokenType.LEFT_BRACE, f"expect '{{' before {kind} body")
+        body = self._block()
+        return Function(name, params, body)
 
     def _var_declaration(self):
         name = self._consume(TokenType.IDENTIFIER, "expect variable name")
@@ -38,9 +53,19 @@ class Parser:
             return self._while_statement()
         if self._match(TokenType.PRINT):
             return self._print_statement()
+        if self._match(TokenType.RETURN):
+            return self._return_statement()
         if self._match(TokenType.LEFT_BRACE):
             return Block(self._block())
         return self._expression_statement()
+
+    def _return_statement(self):
+        keyword = self._previous()
+        value = None
+        if not self._check(TokenType.SEMICOLON):
+            value = self._expression()
+        self._consume(TokenType.SEMICOLON, "expect ';' after return value")
+        return Return(keyword, value)
 
     def _for_statement(self):
         self._consume(TokenType.LEFT_PAREN, "expect '(' after for")
@@ -178,7 +203,19 @@ class Parser:
             op = self._previous()
             right = self._unary()
             return Unary(op, right)
-        return self._primary()
+        return self._call()
+
+    def _call(self):
+        expr = self._primary()
+        while self._match(TokenType.LEFT_PAREN):
+            arguments = []
+            if not self._check(TokenType.RIGHT_PAREN):
+                arguments.append(self._expression())
+                while self._match(TokenType.COMMA):
+                    arguments.append(self._expression())
+            paren = self._consume(TokenType.RIGHT_PAREN, "expect ')' after arguments")
+            expr = Call(expr, paren, arguments)
+        return expr
 
     def _primary(self):
         if self._match(TokenType.FALSE):
