@@ -1,0 +1,43 @@
+from plox.scanner import Scanner
+from plox.parser import Parser
+from plox.interpreter import Interpreter
+
+
+def run(src, capsys):
+    Interpreter().interpret(Parser(Scanner(src).scan_tokens()).parse())
+    return capsys.readouterr().out
+
+
+def test_arithmetic(capsys):
+    assert run("print 1 + 2;", capsys) == "3\n"
+
+
+def test_var_lookup(capsys):
+    assert run("var x = 5; print x;", capsys) == "5\n"
+
+
+def test_assignment(capsys):
+    assert run("var x = 5; x = 10; print x;", capsys) == "10\n"
+
+
+def test_block_shadow(capsys):
+    src = "var x = 1; { var x = 2; print x; } print x;"
+    assert run(src, capsys) == "2\n1\n"
+
+
+def test_if_true(capsys):
+    assert run('if (true) print "a"; else print "b";', capsys) == "a\n"
+
+
+def test_if_false(capsys):
+    assert run('if (false) print "a"; else print "b";', capsys) == "b\n"
+
+
+def test_while(capsys):
+    src = "var i = 1; while (i <= 3) { print i; i = i + 1; }"
+    assert run(src, capsys) == "1\n2\n3\n"
+
+
+def test_or_short_circuits_to_operand(capsys):
+    # nil is falsy so we fall through; right operand is returned
+    assert run('print nil or "default";', capsys) == "default\n"
