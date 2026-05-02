@@ -54,3 +54,38 @@ def test_empty_string_is_truthy(capsys):
 def test_or_with_zero_returns_zero(capsys):
     # 0 is truthy in Lox, so or short-circuits and returns 0
     assert run('print 0 or "x";', capsys) == "0\n"
+
+
+def test_function_call(capsys):
+    assert run('fun greet(name) { print "hi " + name; } greet("F");', capsys) == "hi F\n"
+
+
+def test_recursion_fib(capsys):
+    src = """
+    fun fib(n) {
+      if (n <= 1) return n;
+      return fib(n - 1) + fib(n - 2);
+    }
+    print fib(10);
+    """
+    assert run(src, capsys) == "55\n"
+
+
+def test_closure_counter(capsys):
+    src = """
+    fun makeCounter() {
+      var count = 0;
+      fun inc() { count = count + 1; return count; }
+      return inc;
+    }
+    var c = makeCounter();
+    print c();
+    print c();
+    print c();
+    """
+    assert run(src, capsys) == "1\n2\n3\n"
+
+
+def test_native_clock(capsys):
+    src = 'var t = clock(); if (t > 0) print "ok"; else print "bad";'
+    assert run(src, capsys) == "ok\n"
