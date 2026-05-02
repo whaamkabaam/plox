@@ -30,6 +30,8 @@ class Parser:
         return Var(name, initializer)
 
     def _statement(self):
+        if self._match(TokenType.FOR):
+            return self._for_statement()
         if self._match(TokenType.IF):
             return self._if_statement()
         if self._match(TokenType.WHILE):
@@ -39,6 +41,41 @@ class Parser:
         if self._match(TokenType.LEFT_BRACE):
             return Block(self._block())
         return self._expression_statement()
+
+    def _for_statement(self):
+        self._consume(TokenType.LEFT_PAREN, "expect '(' after for")
+
+        if self._match(TokenType.SEMICOLON):
+            initializer = None
+        elif self._match(TokenType.VAR):
+            initializer = self._var_declaration()
+        else:
+            initializer = self._expression_statement()
+
+        condition = None
+        if not self._check(TokenType.SEMICOLON):
+            condition = self._expression()
+        self._consume(TokenType.SEMICOLON, "expect ';' after for condition")
+
+        increment = None
+        if not self._check(TokenType.RIGHT_PAREN):
+            increment = self._expression()
+        self._consume(TokenType.RIGHT_PAREN, "expect ')' after for clauses")
+
+        body = self._statement()
+
+        # desugar: increment runs at end of each loop body
+        if increment is not None:
+            body = Block([body, Expression(increment)])
+        # desugar: missing condition is true (infinite loop until break, but we don't have break)
+        if condition is None:
+            condition = Literal(True)
+        body = While(condition, body)
+        # desugar: initializer runs once before the loop, in an outer scope
+        if initializer is not None:
+            body = Block([initializer, body])
+
+        return body
 
     def _if_statement(self):
         self._consume(TokenType.LEFT_PAREN, "expect '(' after if")
