@@ -41,3 +41,16 @@ def test_while(capsys):
 def test_or_short_circuits_to_operand(capsys):
     # nil is falsy so we fall through; right operand is returned
     assert run('print nil or "default";', capsys) == "default\n"
+
+
+def test_zero_is_truthy(capsys):
+    assert run('if (0) print "yes"; else print "no";', capsys) == "yes\n"
+
+
+def test_empty_string_is_truthy(capsys):
+    assert run('if ("") print "yes"; else print "no";', capsys) == "yes\n"
+
+
+def test_or_with_zero_returns_zero(capsys):
+    # 0 is truthy in Lox, so or short-circuits and returns 0
+    assert run('print 0 or "x";', capsys) == "0\n"

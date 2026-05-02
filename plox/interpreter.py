@@ -93,7 +93,12 @@ class Interpreter:
         raise RuntimeError(f"unknown expression {expr}")
 
     def _is_truthy(self, value):
-        return bool(value)
+        # Lox: only nil and false are falsy. 0 and "" are truthy.
+        if value is None:
+            return False
+        if value is False:
+            return False
+        return True
 
     def _is_equal(self, a, b):
         return a == b
