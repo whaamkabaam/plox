@@ -1,7 +1,7 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
-    Expr, Binary, Grouping, Literal, Unary, Variable, Assign,
-    Stmt, Print, Expression, Var, Block,
+    Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical,
+    Stmt, Print, Expression, Var, Block, If, While,
 )
 from plox.environment import Environment
 
@@ -30,6 +30,14 @@ class Interpreter:
                 for s in statements:
                     self._execute(s)
                 self.environment = previous
+            case If(condition, then_branch, else_branch):
+                if self._is_truthy(self._evaluate(condition)):
+                    self._execute(then_branch)
+                elif else_branch is not None:
+                    self._execute(else_branch)
+            case While(condition, body):
+                while self._is_truthy(self._evaluate(condition)):
+                    self._execute(body)
 
     def _evaluate(self, expr):
         match expr:
@@ -41,6 +49,15 @@ class Interpreter:
                 v = self._evaluate(value_expr)
                 self.environment.assign(name.lexeme, v)
                 return v
+            case Logical(left, op, right):
+                lv = self._evaluate(left)
+                if op.type == TokenType.OR:
+                    if self._is_truthy(lv):
+                        return lv
+                else:
+                    if not self._is_truthy(lv):
+                        return lv
+                return self._evaluate(right)
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):

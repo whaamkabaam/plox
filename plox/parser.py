@@ -1,7 +1,7 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
-    Expr, Binary, Grouping, Literal, Unary, Variable, Assign,
-    Stmt, Print, Expression, Var, Block,
+    Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical,
+    Stmt, Print, Expression, Var, Block, If, While,
 )
 
 
@@ -30,11 +30,32 @@ class Parser:
         return Var(name, initializer)
 
     def _statement(self):
+        if self._match(TokenType.IF):
+            return self._if_statement()
+        if self._match(TokenType.WHILE):
+            return self._while_statement()
         if self._match(TokenType.PRINT):
             return self._print_statement()
         if self._match(TokenType.LEFT_BRACE):
             return Block(self._block())
         return self._expression_statement()
+
+    def _if_statement(self):
+        self._consume(TokenType.LEFT_PAREN, "expect '(' after if")
+        condition = self._expression()
+        self._consume(TokenType.RIGHT_PAREN, "expect ')' after if condition")
+        then_branch = self._statement()
+        else_branch = None
+        if self._match(TokenType.ELSE):
+            else_branch = self._statement()
+        return If(condition, then_branch, else_branch)
+
+    def _while_statement(self):
+        self._consume(TokenType.LEFT_PAREN, "expect '(' after while")
+        condition = self._expression()
+        self._consume(TokenType.RIGHT_PAREN, "expect ')' after while condition")
+        body = self._statement()
+        return While(condition, body)
 
     def _block(self):
         statements = []
@@ -57,13 +78,29 @@ class Parser:
         return self._assignment()
 
     def _assignment(self):
-        expr = self._equality()
+        expr = self._or()
         if self._match(TokenType.EQUAL):
             equals = self._previous()
             value = self._assignment()
             if isinstance(expr, Variable):
                 return Assign(expr.name, value)
             raise RuntimeError(f"invalid assignment target at line {equals.line}")
+        return expr
+
+    def _or(self):
+        expr = self._and()
+        while self._match(TokenType.OR):
+            op = self._previous()
+            right = self._and()
+            expr = Logical(expr, op, right)
+        return expr
+
+    def _and(self):
+        expr = self._equality()
+        while self._match(TokenType.AND):
+            op = self._previous()
+            right = self._equality()
+            expr = Logical(expr, op, right)
         return expr
 
     def _equality(self):

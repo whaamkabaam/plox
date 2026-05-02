@@ -43,6 +43,13 @@ class Assign(Expr):
     value: Expr
 
 
+@dataclass(frozen=True)
+class Logical(Expr):
+    left: Expr
+    operator: Token
+    right: Expr
+
+
 class Stmt:
     pass
 
@@ -66,3 +73,16 @@ class Var(Stmt):
 @dataclass(frozen=True)
 class Block(Stmt):
     statements: list
+
+
+@dataclass(frozen=True)
+class If(Stmt):
+    condition: Expr
+    then_branch: Stmt
+    else_branch: object  # Stmt or None
+
+
+@dataclass(frozen=True)
+class While(Stmt):
+    condition: Expr
+    body: Stmt
