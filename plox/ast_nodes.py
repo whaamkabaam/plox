@@ -57,6 +57,24 @@ class Call(Expr):
     arguments: list
 
 
+@dataclass(frozen=True)
+class Get(Expr):
+    object: Expr
+    name: Token
+
+
+@dataclass(frozen=True)
+class Set(Expr):
+    object: Expr
+    name: Token
+    value: Expr
+
+
+@dataclass(frozen=True)
+class This(Expr):
+    keyword: Token
+
+
 class Stmt:
     pass
 
@@ -106,3 +124,9 @@ class Function(Stmt):
 class Return(Stmt):
     keyword: Token
     value: object
+
+
+@dataclass(frozen=True)
+class Class(Stmt):
+    name: Token
+    methods: list

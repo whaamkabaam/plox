@@ -1,7 +1,8 @@
 from plox.tokens import TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Stmt, Print, Expression, Var, Block, If, While, Function, Return,
+    Get, Set, This,
+    Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 
 
@@ -61,6 +62,14 @@ class Resolver:
                 self._declare(name)
                 self._define(name)
                 self._resolve_function(stmt)
+            case Class(name, methods):
+                self._declare(name)
+                self._define(name)
+                self._begin_scope()
+                self.scopes[-1]["this"] = True
+                for method in methods:
+                    self._resolve_function(method)
+                self._end_scope()
             case Expression(expr):
                 self._resolve_expr(expr)
             case If(condition, then_branch, else_branch):
@@ -104,3 +113,10 @@ class Resolver:
                 self._resolve_expr(right)
             case Unary(_, right):
                 self._resolve_expr(right)
+            case Get(object, _):
+                self._resolve_expr(object)
+            case Set(object, _, value):
+                self._resolve_expr(value)
+                self._resolve_expr(object)
+            case This(keyword):
+                self._resolve_local(expr, keyword)

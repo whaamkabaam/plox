@@ -3,7 +3,8 @@ import time
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Stmt, Print, Expression, Var, Block, If, While, Function, Return,
+    Get, Set, This,
+    Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 from plox.environment import Environment
 
@@ -17,6 +18,11 @@ class LoxFunction:
     def __init__(self, declaration, closure):
         self.declaration = declaration
         self.closure = closure
+
+    def bind(self, instance):
+        env = Environment(self.closure)
+        env.define("this", instance)
+        return LoxFunction(self.declaration, env)
 
     def call(self, interpreter, arguments):
         env = Environment(self.closure)
@@ -33,6 +39,51 @@ class LoxFunction:
 
     def __str__(self):
         return f"<fn {self.declaration.name.lexeme}>"
+
+
+class LoxClass:
+    def __init__(self, name, methods):
+        self.name = name
+        self.methods = methods
+
+    def find_method(self, name):
+        return self.methods.get(name)
+
+    def call(self, interpreter, arguments):
+        instance = LoxInstance(self)
+        initializer = self.find_method("init")
+        if initializer is not None:
+            initializer.bind(instance).call(interpreter, arguments)
+        return instance
+
+    def arity(self):
+        initializer = self.find_method("init")
+        if initializer is None:
+            return 0
+        return initializer.arity()
+
+    def __str__(self):
+        return self.name
+
+
+class LoxInstance:
+    def __init__(self, klass):
+        self.klass = klass
+        self.fields = {}
+
+    def get(self, name):
+        if name.lexeme in self.fields:
+            return self.fields[name.lexeme]
+        method = self.klass.find_method(name.lexeme)
+        if method is not None:
+            return method.bind(self)
+        raise RuntimeError(f"undefined property '{name.lexeme}'")
+
+    def set(self, name, value):
+        self.fields[name.lexeme] = value
+
+    def __str__(self):
+        return f"{self.klass.name} instance"
 
 
 class ClockNative:
@@ -82,6 +133,12 @@ class Interpreter:
             case Function(name, params, body):
                 fn = LoxFunction(stmt, self.environment)
                 self.environment.define(name.lexeme, fn)
+            case Class(name, method_decls):
+                self.environment.define(name.lexeme, None)
+                methods = {}
+                for m in method_decls:
+                    methods[m.name.lexeme] = LoxFunction(m, self.environment)
+                self.environment.assign(name.lexeme, LoxClass(name.lexeme, methods))
             case Return(keyword, value):
                 v = None if value is None else self._evaluate(value)
                 raise ReturnSignal(v)
@@ -125,6 +182,20 @@ class Interpreter:
                 if len(args) != callee_val.arity():
                     raise RuntimeError(f"expected {callee_val.arity()} args, got {len(args)} (line {paren.line})")
                 return callee_val.call(self, args)
+            case Get(object_expr, name):
+                obj = self._evaluate(object_expr)
+                if not isinstance(obj, LoxInstance):
+                    raise RuntimeError(f"only instances have properties (line {name.line})")
+                return obj.get(name)
+            case Set(object_expr, name, value_expr):
+                obj = self._evaluate(object_expr)
+                if not isinstance(obj, LoxInstance):
+                    raise RuntimeError(f"only instances have fields (line {name.line})")
+                v = self._evaluate(value_expr)
+                obj.set(name, v)
+                return v
+            case This(keyword):
+                return self._lookup_variable(keyword, expr)
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):

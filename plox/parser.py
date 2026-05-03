@@ -1,7 +1,8 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Stmt, Print, Expression, Var, Block, If, While, Function, Return,
+    Get, Set, This,
+    Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 
 
@@ -17,11 +18,22 @@ class Parser:
         return statements
 
     def _declaration(self):
+        if self._match(TokenType.CLASS):
+            return self._class_declaration()
         if self._match(TokenType.FUN):
             return self._function("function")
         if self._match(TokenType.VAR):
             return self._var_declaration()
         return self._statement()
+
+    def _class_declaration(self):
+        name = self._consume(TokenType.IDENTIFIER, "expect class name")
+        self._consume(TokenType.LEFT_BRACE, "expect '{' before class body")
+        methods = []
+        while not self._check(TokenType.RIGHT_BRACE) and not self._is_at_end():
+            methods.append(self._function("method"))
+        self._consume(TokenType.RIGHT_BRACE, "expect '}' after class body")
+        return Class(name, methods)
 
     def _function(self, kind):
         name = self._consume(TokenType.IDENTIFIER, f"expect {kind} name")
@@ -146,6 +158,8 @@ class Parser:
             value = self._assignment()
             if isinstance(expr, Variable):
                 return Assign(expr.name, value)
+            if isinstance(expr, Get):
+                return Set(expr.object, expr.name, value)
             raise RuntimeError(f"invalid assignment target at line {equals.line}")
         return expr
 
@@ -207,14 +221,20 @@ class Parser:
 
     def _call(self):
         expr = self._primary()
-        while self._match(TokenType.LEFT_PAREN):
-            arguments = []
-            if not self._check(TokenType.RIGHT_PAREN):
-                arguments.append(self._expression())
-                while self._match(TokenType.COMMA):
+        while True:
+            if self._match(TokenType.LEFT_PAREN):
+                arguments = []
+                if not self._check(TokenType.RIGHT_PAREN):
                     arguments.append(self._expression())
-            paren = self._consume(TokenType.RIGHT_PAREN, "expect ')' after arguments")
-            expr = Call(expr, paren, arguments)
+                    while self._match(TokenType.COMMA):
+                        arguments.append(self._expression())
+                paren = self._consume(TokenType.RIGHT_PAREN, "expect ')' after arguments")
+                expr = Call(expr, paren, arguments)
+            elif self._match(TokenType.DOT):
+                name = self._consume(TokenType.IDENTIFIER, "expect property name after '.'")
+                expr = Get(expr, name)
+            else:
+                break
         return expr
 
     def _primary(self):
@@ -226,6 +246,8 @@ class Parser:
             return Literal(None)
         if self._match(TokenType.NUMBER, TokenType.STRING):
             return Literal(self._previous().literal)
+        if self._match(TokenType.THIS):
+            return This(self._previous())
         if self._match(TokenType.IDENTIFIER):
             return Variable(self._previous())
         if self._match(TokenType.LEFT_PAREN):
