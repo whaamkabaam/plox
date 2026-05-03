@@ -107,6 +107,18 @@ def test_self_reference_in_var_init_errors():
         Resolver(interp).resolve(stmts)
 
 
+def test_init_returns_this_on_bare_return(capsys):
+    # bare `return;` inside init must still return the instance
+    src = """
+    class Foo {
+      init() { return; }
+    }
+    var x = Foo();
+    print x.init();
+    """
+    assert run(src, capsys) == "Foo instance\n"
+
+
 def test_closure_resolves_to_lexical_scope(capsys):
     # the canonical chapter-11 closure-shadow bug:
     # show() should capture `a` lexically (= "global"), not the

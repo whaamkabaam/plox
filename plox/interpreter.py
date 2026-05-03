@@ -15,14 +15,15 @@ class ReturnSignal(Exception):
 
 
 class LoxFunction:
-    def __init__(self, declaration, closure):
+    def __init__(self, declaration, closure, is_initializer=False):
         self.declaration = declaration
         self.closure = closure
+        self.is_initializer = is_initializer
 
     def bind(self, instance):
         env = Environment(self.closure)
         env.define("this", instance)
-        return LoxFunction(self.declaration, env)
+        return LoxFunction(self.declaration, env, self.is_initializer)
 
     def call(self, interpreter, arguments):
         env = Environment(self.closure)
@@ -31,7 +32,11 @@ class LoxFunction:
         try:
             interpreter._execute_block(self.declaration.body, env)
         except ReturnSignal as r:
+            if self.is_initializer:
+                return self.closure.get_at(0, "this")
             return r.value
+        if self.is_initializer:
+            return self.closure.get_at(0, "this")
         return None
 
     def arity(self):
@@ -137,7 +142,8 @@ class Interpreter:
                 self.environment.define(name.lexeme, None)
                 methods = {}
                 for m in method_decls:
-                    methods[m.name.lexeme] = LoxFunction(m, self.environment)
+                    is_init = m.name.lexeme == "init"
+                    methods[m.name.lexeme] = LoxFunction(m, self.environment, is_init)
                 self.environment.assign(name.lexeme, LoxClass(name.lexeme, methods))
             case Return(keyword, value):
                 v = None if value is None else self._evaluate(value)
