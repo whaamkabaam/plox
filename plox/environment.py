@@ -21,3 +21,15 @@ class Environment:
             self.parent.assign(name, value)
             return
         raise RuntimeError(f"undefined variable '{name}'")
+
+    def get_at(self, distance, name):
+        return self._ancestor(distance).values[name]
+
+    def assign_at(self, distance, name, value):
+        self._ancestor(distance).values[name] = value
+
+    def _ancestor(self, distance):
+        env = self
+        for _ in range(distance):
+            env = env.parent
+        return env

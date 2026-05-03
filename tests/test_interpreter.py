@@ -1,10 +1,14 @@
 from plox.scanner import Scanner
 from plox.parser import Parser
 from plox.interpreter import Interpreter
+from plox.resolver import Resolver
 
 
 def run(src, capsys):
-    Interpreter().interpret(Parser(Scanner(src).scan_tokens()).parse())
+    interp = Interpreter()
+    stmts = Parser(Scanner(src).scan_tokens()).parse()
+    Resolver(interp).resolve(stmts)
+    interp.interpret(stmts)
     return capsys.readouterr().out
 
 
@@ -89,3 +93,20 @@ def test_closure_counter(capsys):
 def test_native_clock(capsys):
     src = 'var t = clock(); if (t > 0) print "ok"; else print "bad";'
     assert run(src, capsys) == "ok\n"
+
+
+def test_closure_resolves_to_lexical_scope(capsys):
+    # the canonical chapter-11 closure-shadow bug:
+    # show() should capture `a` lexically (= "global"), not the
+    # later-introduced inner `a`. without the resolver, the
+    # second call would print "block".
+    src = """
+    var a = "global";
+    {
+      fun show() { print a; }
+      show();
+      var a = "block";
+      show();
+    }
+    """
+    assert run(src, capsys) == "global\nglobal\n"

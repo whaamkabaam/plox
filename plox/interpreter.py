@@ -51,10 +51,21 @@ class Interpreter:
         self.globals = Environment()
         self.globals.define("clock", ClockNative())
         self.environment = self.globals
+        # id(expr) -> hop count, populated by the resolver
+        self.locals = {}
+
+    def resolve(self, expr, depth):
+        self.locals[id(expr)] = depth
 
     def interpret(self, statements):
         for stmt in statements:
             self._execute(stmt)
+
+    def _lookup_variable(self, name, expr):
+        distance = self.locals.get(id(expr))
+        if distance is not None:
+            return self.environment.get_at(distance, name.lexeme)
+        return self.globals.get(name.lexeme)
 
     def _execute(self, stmt):
         match stmt:
@@ -88,10 +99,14 @@ class Interpreter:
             case Literal(value):
                 return value
             case Variable(name):
-                return self.environment.get(name.lexeme)
+                return self._lookup_variable(name, expr)
             case Assign(name, value_expr):
                 v = self._evaluate(value_expr)
-                self.environment.assign(name.lexeme, v)
+                distance = self.locals.get(id(expr))
+                if distance is not None:
+                    self.environment.assign_at(distance, name.lexeme, v)
+                else:
+                    self.globals.assign(name.lexeme, v)
                 return v
             case Logical(left, op, right):
                 lv = self._evaluate(left)
