@@ -1,3 +1,5 @@
+import pytest
+
 from plox.scanner import Scanner
 from plox.parser import Parser
 from plox.interpreter import Interpreter
@@ -93,6 +95,16 @@ def test_closure_counter(capsys):
 def test_native_clock(capsys):
     src = 'var t = clock(); if (t > 0) print "ok"; else print "bad";'
     assert run(src, capsys) == "ok\n"
+
+
+def test_self_reference_in_var_init_errors():
+    # in Lox, `var a = a;` is a use-before-init in its own initializer
+    # and the resolver must reject it
+    src = "{ var a = a; }"
+    interp = Interpreter()
+    stmts = Parser(Scanner(src).scan_tokens()).parse()
+    with pytest.raises(RuntimeError, match="own initializer"):
+        Resolver(interp).resolve(stmts)
 
 
 def test_closure_resolves_to_lexical_scope(capsys):

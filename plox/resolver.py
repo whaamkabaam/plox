@@ -54,9 +54,9 @@ class Resolver:
                 self._end_scope()
             case Var(name, initializer):
                 self._declare(name)
-                self._define(name)
                 if initializer is not None:
                     self._resolve_expr(initializer)
+                self._define(name)
             case Function(name, _, _):
                 self._declare(name)
                 self._define(name)
