@@ -75,6 +75,12 @@ class This(Expr):
     keyword: Token
 
 
+@dataclass(frozen=True)
+class Super(Expr):
+    keyword: Token
+    method: Token
+
+
 class Stmt:
     pass
 
@@ -129,4 +135,5 @@ class Return(Stmt):
 @dataclass(frozen=True)
 class Class(Stmt):
     name: Token
+    superclass: object  # Variable expr or None
     methods: list

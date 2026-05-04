@@ -1,7 +1,7 @@
 from plox.tokens import TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This,
+    Get, Set, This, Super,
     Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 
@@ -62,14 +62,20 @@ class Resolver:
                 self._declare(name)
                 self._define(name)
                 self._resolve_function(stmt)
-            case Class(name, methods):
+            case Class(name, superclass, methods):
                 self._declare(name)
                 self._define(name)
+                if superclass is not None:
+                    self._resolve_expr(superclass)
+                    self._begin_scope()
+                    self.scopes[-1]["super"] = True
                 self._begin_scope()
                 self.scopes[-1]["this"] = True
                 for method in methods:
                     self._resolve_function(method)
                 self._end_scope()
+                if superclass is not None:
+                    self._end_scope()
             case Expression(expr):
                 self._resolve_expr(expr)
             case If(condition, then_branch, else_branch):
@@ -119,4 +125,6 @@ class Resolver:
                 self._resolve_expr(value)
                 self._resolve_expr(object)
             case This(keyword):
+                self._resolve_local(expr, keyword)
+            case Super(keyword, _):
                 self._resolve_local(expr, keyword)

@@ -107,6 +107,43 @@ def test_self_reference_in_var_init_errors():
         Resolver(interp).resolve(stmts)
 
 
+def test_inheritance_method_lookup(capsys):
+    src = """
+    class A {
+      foo() { print "A.foo"; }
+    }
+    class B < A {}
+    B().foo();
+    """
+    assert run(src, capsys) == "A.foo\n"
+
+
+def test_super_method_call(capsys):
+    src = """
+    class A { foo() { print "A.foo"; } }
+    class B < A {
+      foo() {
+        super.foo();
+        print "B.foo";
+      }
+    }
+    B().foo();
+    """
+    assert run(src, capsys) == "A.foo\nB.foo\n"
+
+
+def test_super_three_levels_deep(capsys):
+    # super resolves lexically: super.foo() in B.foo always means A.foo,
+    # whether B was instantiated directly or as part of a C-extends-B chain
+    src = """
+    class A { foo() { print "A"; } }
+    class B < A { foo() { super.foo(); print "B"; } }
+    class C < B { foo() { super.foo(); print "C"; } }
+    C().foo();
+    """
+    assert run(src, capsys) == "A\nB\nC\n"
+
+
 def test_init_returns_this_on_bare_return(capsys):
     # bare `return;` inside init must still return the instance
     src = """

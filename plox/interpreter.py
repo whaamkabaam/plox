@@ -3,7 +3,7 @@ import time
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This,
+    Get, Set, This, Super,
     Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 from plox.environment import Environment
@@ -47,12 +47,17 @@ class LoxFunction:
 
 
 class LoxClass:
-    def __init__(self, name, methods):
+    def __init__(self, name, superclass, methods):
         self.name = name
+        self.superclass = superclass
         self.methods = methods
 
     def find_method(self, name):
-        return self.methods.get(name)
+        if name in self.methods:
+            return self.methods[name]
+        if self.superclass is not None:
+            return self.superclass.find_method(name)
+        return None
 
     def call(self, interpreter, arguments):
         instance = LoxInstance(self)
@@ -138,13 +143,24 @@ class Interpreter:
             case Function(name, params, body):
                 fn = LoxFunction(stmt, self.environment)
                 self.environment.define(name.lexeme, fn)
-            case Class(name, method_decls):
+            case Class(name, superclass_expr, method_decls):
+                superclass_val = None
+                if superclass_expr is not None:
+                    superclass_val = self._evaluate(superclass_expr)
+                    if not isinstance(superclass_val, LoxClass):
+                        raise RuntimeError(f"superclass must be a class (line {name.line})")
                 self.environment.define(name.lexeme, None)
+                if superclass_val is not None:
+                    self.environment = Environment(self.environment)
+                    self.environment.define("super", superclass_val)
                 methods = {}
                 for m in method_decls:
                     is_init = m.name.lexeme == "init"
                     methods[m.name.lexeme] = LoxFunction(m, self.environment, is_init)
-                self.environment.assign(name.lexeme, LoxClass(name.lexeme, methods))
+                klass = LoxClass(name.lexeme, superclass_val, methods)
+                if superclass_val is not None:
+                    self.environment = self.environment.parent
+                self.environment.assign(name.lexeme, klass)
             case Return(keyword, value):
                 v = None if value is None else self._evaluate(value)
                 raise ReturnSignal(v)
@@ -202,6 +218,15 @@ class Interpreter:
                 return v
             case This(keyword):
                 return self._lookup_variable(keyword, expr)
+            case Super(keyword, method):
+                distance = self.locals[id(expr)]
+                superclass_val = self.environment.get_at(distance, "super")
+                # `this` is one scope deeper than `super`
+                instance = self.environment.get_at(distance - 1, "this")
+                method_fn = superclass_val.find_method(method.lexeme)
+                if method_fn is None:
+                    raise RuntimeError(f"undefined property '{method.lexeme}' (line {keyword.line})")
+                return method_fn.bind(instance)
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):
