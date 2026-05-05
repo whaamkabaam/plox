@@ -126,10 +126,54 @@ class ClockNative:
         return "<native fn clock>"
 
 
+class TypeOfNative:
+    def call(self, interpreter, arguments):
+        x = arguments[0]
+        if x is None:
+            return "nil"
+        if x is True or x is False:
+            return "boolean"
+        if isinstance(x, float):
+            return "number"
+        if isinstance(x, str):
+            return "string"
+        if isinstance(x, LoxList):
+            return "list"
+        if isinstance(x, LoxFunction):
+            return "function"
+        if isinstance(x, LoxClass):
+            return "class"
+        if isinstance(x, LoxInstance):
+            return "instance"
+        return "unknown"
+
+    def arity(self):
+        return 1
+
+    def __str__(self):
+        return "<native fn type_of>"
+
+
+class ClassOfNative:
+    def call(self, interpreter, arguments):
+        x = arguments[0]
+        if isinstance(x, LoxInstance):
+            return x.klass
+        return None
+
+    def arity(self):
+        return 1
+
+    def __str__(self):
+        return "<native fn class_of>"
+
+
 class Interpreter:
     def __init__(self):
         self.globals = Environment()
         self.globals.define("clock", ClockNative())
+        self.globals.define("type_of", TypeOfNative())
+        self.globals.define("class_of", ClassOfNative())
         self.globals.define("list", ListNative())
         self.globals.define("len", LenNative())
         self.globals.define("push", PushNative())

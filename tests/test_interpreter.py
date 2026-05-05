@@ -144,6 +144,22 @@ def test_super_three_levels_deep(capsys):
     assert run(src, capsys) == "A\nB\nC\n"
 
 
+def test_type_of_returns_correct_strings(capsys):
+    assert run('print type_of(42);', capsys) == "number\n"
+    assert run('print type_of("x");', capsys) == "string\n"
+    assert run('print type_of(nil);', capsys) == "nil\n"
+    assert run('print type_of(true);', capsys) == "boolean\n"
+
+
+def test_class_of_returns_class(capsys):
+    src = """
+    class Pet {}
+    var p = Pet();
+    print class_of(p) == Pet;
+    """
+    assert run(src, capsys) == "true\n"
+
+
 def test_init_returns_this_on_bare_return(capsys):
     # bare `return;` inside init must still return the instance
     src = """
