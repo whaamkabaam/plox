@@ -1,3 +1,5 @@
+import pytest
+
 from plox.scanner import Scanner
 from plox.parser import Parser
 from plox.interpreter import Interpreter
@@ -62,6 +64,19 @@ def test_reduce_sum(capsys):
     print reduce(l, add);
     """
     assert run(src, capsys) == "10\n"
+
+
+def test_reduce_empty_list_errors_cleanly():
+    src = """
+    var l = list();
+    fun add(a, b) { return a + b; }
+    reduce(l, add);
+    """
+    interp = Interpreter()
+    stmts = Parser(Scanner(src).scan_tokens()).parse()
+    Resolver(interp).resolve(stmts)
+    with pytest.raises(RuntimeError, match="empty list"):
+        interp.interpret(stmts)
 
 
 def test_closure_capture_in_hof(capsys):

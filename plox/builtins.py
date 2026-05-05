@@ -122,6 +122,8 @@ class ReduceNative:
         lst, fn = arguments
         if not isinstance(lst, LoxList):
             raise RuntimeError("reduce() expects a list")
+        if not lst.elements:
+            raise RuntimeError("reduce() on empty list with no initial value")
         acc = lst.elements[0]
         for e in lst.elements[1:]:
             acc = fn.call(interpreter, [acc, e])
