@@ -7,6 +7,25 @@ from plox.ast_nodes import (
     Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 from plox.environment import Environment
+from plox.builtins import (
+    LoxList, ListNative, LenNative, PushNative, PopNative, GetNative,
+    MapNative, FilterNative, ReduceNative,
+)
+
+
+def _stringify_value(value):
+    if value is None:
+        return "nil"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if isinstance(value, float):
+        s = str(value)
+        if s.endswith(".0"):
+            return s[:-2]
+        return s
+    return str(value)
 
 
 class ReturnSignal(Exception):
@@ -111,6 +130,14 @@ class Interpreter:
     def __init__(self):
         self.globals = Environment()
         self.globals.define("clock", ClockNative())
+        self.globals.define("list", ListNative())
+        self.globals.define("len", LenNative())
+        self.globals.define("push", PushNative())
+        self.globals.define("pop", PopNative())
+        self.globals.define("get", GetNative())
+        self.globals.define("map", MapNative())
+        self.globals.define("filter", FilterNative())
+        self.globals.define("reduce", ReduceNative())
         self.environment = self.globals
         # id(expr) -> hop count, populated by the resolver
         self.locals = {}
@@ -282,15 +309,4 @@ class Interpreter:
         return a == b
 
     def _stringify(self, value):
-        if value is None:
-            return "nil"
-        if value is True:
-            return "true"
-        if value is False:
-            return "false"
-        if isinstance(value, float):
-            s = str(value)
-            if s.endswith(".0"):
-                return s[:-2]
-            return s
-        return str(value)
+        return _stringify_value(value)
