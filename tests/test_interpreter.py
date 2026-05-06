@@ -18,6 +18,11 @@ def test_arithmetic(capsys):
     assert run("print 1 + 2;", capsys) == "3\n"
 
 
+def test_subtraction_left_associative(capsys):
+    # 5 - 1 - 2 must parse as (5 - 1) - 2 = 2, not 5 - (1 - 2) = 6
+    assert run("print 5 - 1 - 2;", capsys) == "2\n"
+
+
 def test_var_lookup(capsys):
     assert run("var x = 5; print x;", capsys) == "5\n"
 

@@ -202,9 +202,9 @@ class Parser:
 
     def _term(self):
         expr = self._factor()
-        if self._match(TokenType.MINUS, TokenType.PLUS):
+        while self._match(TokenType.MINUS, TokenType.PLUS):
             op = self._previous()
-            right = self._term()
+            right = self._factor()
             expr = Binary(expr, op, right)
         return expr
 
