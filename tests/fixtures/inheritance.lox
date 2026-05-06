@@ -1,0 +1,19 @@
+class Animal {
+  speak() { print "generic sound"; }
+}
+
+class Dog < Animal {
+  speak() {
+    super.speak();
+    print "woof";
+  }
+}
+
+class Puppy < Dog {
+  speak() {
+    super.speak();
+    print "yip";
+  }
+}
+
+Puppy().speak();

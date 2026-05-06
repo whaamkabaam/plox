@@ -1,0 +1,12 @@
+var nums = list();
+push(nums, 1);
+push(nums, 2);
+push(nums, 3);
+push(nums, 4);
+push(nums, 5);
+
+fun is_big(x) { return x > 2; }
+fun square(x) { return x * x; }
+fun add(a, b) { return a + b; }
+
+print reduce(map(filter(nums, is_big), square), add);
