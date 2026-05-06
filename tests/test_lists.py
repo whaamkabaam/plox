@@ -79,6 +79,35 @@ def test_reduce_empty_list_errors_cleanly():
         interp.interpret(stmts)
 
 
+def test_list_literal(capsys):
+    src = """
+    var l = [10, 20, 30];
+    print len(l);
+    print get(l, 1);
+    """
+    assert run(src, capsys) == "3\n20\n"
+
+
+def test_indexing_get_and_set(capsys):
+    src = """
+    var l = [10, 20, 30];
+    print l[0];
+    print l[2];
+    l[1] = 99;
+    print l[1];
+    """
+    assert run(src, capsys) == "10\n30\n99\n"
+
+
+def test_literal_in_hof_pipeline(capsys):
+    src = """
+    fun double(x) { return x * 2; }
+    fun add(a, b) { return a + b; }
+    print reduce(map([1, 2, 3, 4], double), add);
+    """
+    assert run(src, capsys) == "20\n"
+
+
 def test_closure_capture_in_hof(capsys):
     # the function passed to map closes over n from outer scope
     src = """

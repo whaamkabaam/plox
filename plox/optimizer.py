@@ -1,7 +1,7 @@
 from plox.tokens import TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This, Super,
+    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
     Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 
@@ -75,6 +75,12 @@ class ConstantFolder:
                 return Get(self._fold_expr(obj), name)
             case Set(obj, name, value):
                 return Set(self._fold_expr(obj), name, self._fold_expr(value))
+            case ListLiteral(bracket, elements):
+                return ListLiteral(bracket, [self._fold_expr(e) for e in elements])
+            case IndexGet(obj, bracket, index):
+                return IndexGet(self._fold_expr(obj), bracket, self._fold_expr(index))
+            case IndexSet(obj, bracket, index, value):
+                return IndexSet(self._fold_expr(obj), bracket, self._fold_expr(index), self._fold_expr(value))
             case _:
                 return expr
 

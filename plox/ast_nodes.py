@@ -81,6 +81,27 @@ class Super(Expr):
     method: Token
 
 
+@dataclass(frozen=True)
+class ListLiteral(Expr):
+    bracket: Token
+    elements: list
+
+
+@dataclass(frozen=True)
+class IndexGet(Expr):
+    object: Expr
+    bracket: Token
+    index: Expr
+
+
+@dataclass(frozen=True)
+class IndexSet(Expr):
+    object: Expr
+    bracket: Token
+    index: Expr
+    value: Expr
+
+
 class Stmt:
     pass
 

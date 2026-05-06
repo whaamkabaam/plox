@@ -1,7 +1,7 @@
 from plox.tokens import TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This, Super,
+    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
     Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 
@@ -128,3 +128,13 @@ class Resolver:
                 self._resolve_local(expr, keyword)
             case Super(keyword, _):
                 self._resolve_local(expr, keyword)
+            case ListLiteral(_, elements):
+                for e in elements:
+                    self._resolve_expr(e)
+            case IndexGet(obj, _, index):
+                self._resolve_expr(obj)
+                self._resolve_expr(index)
+            case IndexSet(obj, _, index, value):
+                self._resolve_expr(obj)
+                self._resolve_expr(index)
+                self._resolve_expr(value)

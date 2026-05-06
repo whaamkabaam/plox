@@ -1,7 +1,7 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This, Super,
+    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
     Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 
@@ -164,6 +164,8 @@ class Parser:
                 return Assign(expr.name, value)
             if isinstance(expr, Get):
                 return Set(expr.object, expr.name, value)
+            if isinstance(expr, IndexGet):
+                return IndexSet(expr.object, expr.bracket, expr.index, value)
             raise RuntimeError(f"invalid assignment target at line {equals.line}")
         return expr
 
@@ -237,6 +239,11 @@ class Parser:
             elif self._match(TokenType.DOT):
                 name = self._consume(TokenType.IDENTIFIER, "expect property name after '.'")
                 expr = Get(expr, name)
+            elif self._match(TokenType.LEFT_BRACKET):
+                bracket = self._previous()
+                index = self._expression()
+                self._consume(TokenType.RIGHT_BRACKET, "expect ']' after index")
+                expr = IndexGet(expr, bracket, index)
             else:
                 break
         return expr
@@ -263,6 +270,15 @@ class Parser:
             expr = self._expression()
             self._consume(TokenType.RIGHT_PAREN, "expect ')' after expression")
             return Grouping(expr)
+        if self._match(TokenType.LEFT_BRACKET):
+            bracket = self._previous()
+            elements = []
+            if not self._check(TokenType.RIGHT_BRACKET):
+                elements.append(self._expression())
+                while self._match(TokenType.COMMA):
+                    elements.append(self._expression())
+            self._consume(TokenType.RIGHT_BRACKET, "expect ']' after list elements")
+            return ListLiteral(bracket, elements)
         raise RuntimeError(f"expect expression, got {self._peek()}")
 
     def _match(self, *types):

@@ -3,7 +3,7 @@ import time
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This, Super,
+    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
     Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
 )
 from plox.environment import Environment
@@ -298,6 +298,26 @@ class Interpreter:
                 if method_fn is None:
                     raise RuntimeError(f"undefined property '{method.lexeme}' (line {keyword.line})")
                 return method_fn.bind(instance)
+            case ListLiteral(_, elements):
+                return LoxList([self._evaluate(e) for e in elements])
+            case IndexGet(obj, bracket, index):
+                obj_val = self._evaluate(obj)
+                if not isinstance(obj_val, LoxList):
+                    raise RuntimeError(f"can only index lists (line {bracket.line})")
+                idx = int(self._evaluate(index))
+                if idx < 0 or idx >= len(obj_val.elements):
+                    raise RuntimeError(f"index {idx} out of range (line {bracket.line})")
+                return obj_val.elements[idx]
+            case IndexSet(obj, bracket, index, value_expr):
+                obj_val = self._evaluate(obj)
+                if not isinstance(obj_val, LoxList):
+                    raise RuntimeError(f"can only index lists (line {bracket.line})")
+                idx = int(self._evaluate(index))
+                if idx < 0 or idx >= len(obj_val.elements):
+                    raise RuntimeError(f"index {idx} out of range (line {bracket.line})")
+                v = self._evaluate(value_expr)
+                obj_val.elements[idx] = v
+                return v
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):
