@@ -2,7 +2,8 @@ from plox.tokens import TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
     Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
-    Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
+    Stmt, Print, Expression, Var, VarDestructure, Block, If, While,
+    Function, Return, Class,
 )
 
 
@@ -24,6 +25,8 @@ class ConstantFolder:
                 return Expression(self._fold_expr(expr))
             case Var(name, init):
                 return Var(name, None if init is None else self._fold_expr(init))
+            case VarDestructure(names, init):
+                return VarDestructure(names, self._fold_expr(init))
             case Block(statements):
                 return Block([self._fold_stmt(s) for s in statements])
             case If(cond, then, else_):

@@ -2,7 +2,8 @@ from plox.tokens import TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
     Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
-    Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
+    Stmt, Print, Expression, Var, VarDestructure, Block, If, While,
+    Function, Return, Class,
 )
 
 
@@ -58,6 +59,12 @@ class Resolver:
                 if initializer is not None:
                     self._resolve_expr(initializer)
                 self._define(name)
+            case VarDestructure(names, initializer):
+                for n in names:
+                    self._declare(n)
+                self._resolve_expr(initializer)
+                for n in names:
+                    self._define(n)
             case Function(name, _, _):
                 self._declare(name)
                 self._define(name)

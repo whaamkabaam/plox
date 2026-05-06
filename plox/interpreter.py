@@ -4,7 +4,8 @@ from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
     Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
-    Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
+    Stmt, Print, Expression, Var, VarDestructure, Block, If, While,
+    Function, Return, Class,
 )
 from plox.environment import Environment
 from plox.builtins import (
@@ -209,6 +210,16 @@ class Interpreter:
             case Var(name, initializer):
                 value = None if initializer is None else self._evaluate(initializer)
                 self.environment.define(name.lexeme, value)
+            case VarDestructure(names, initializer):
+                value = self._evaluate(initializer)
+                if not isinstance(value, LoxList):
+                    raise RuntimeError("can only destructure a list")
+                for i, n in enumerate(names):
+                    if i >= len(value.elements):
+                        raise RuntimeError(
+                            f"destructuring mismatch: list has {len(value.elements)} elements, pattern wants {len(names)}"
+                        )
+                    self.environment.define(n.lexeme, value.elements[i])
             case Block(statements):
                 self._execute_block(statements, Environment(self.environment))
             case Function(name, params, body):

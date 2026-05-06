@@ -99,6 +99,25 @@ def test_indexing_get_and_set(capsys):
     assert run(src, capsys) == "10\n30\n99\n"
 
 
+def test_destructure_basic(capsys):
+    src = """
+    var [a, b, c] = [1, 2, 3];
+    print a;
+    print b;
+    print c;
+    """
+    assert run(src, capsys) == "1\n2\n3\n"
+
+
+def test_destructure_from_function_result(capsys):
+    src = """
+    fun pair(x, y) { return [x, y]; }
+    var [first, second] = pair(10, 20);
+    print first + second;
+    """
+    assert run(src, capsys) == "30\n"
+
+
 def test_literal_in_hof_pipeline(capsys):
     src = """
     fun double(x) { return x * 2; }

@@ -123,6 +123,12 @@ class Var(Stmt):
 
 
 @dataclass(frozen=True)
+class VarDestructure(Stmt):
+    names: list  # list of Tokens
+    initializer: Expr
+
+
+@dataclass(frozen=True)
 class Block(Stmt):
     statements: list
 

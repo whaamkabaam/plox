@@ -2,7 +2,8 @@ from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
     Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
-    Stmt, Print, Expression, Var, Block, If, While, Function, Return, Class,
+    Stmt, Print, Expression, Var, VarDestructure, Block, If, While,
+    Function, Return, Class,
 )
 
 
@@ -53,6 +54,18 @@ class Parser:
         return Function(name, params, body)
 
     def _var_declaration(self):
+        if self._match(TokenType.LEFT_BRACKET):
+            # destructuring: var [a, b, c] = expr;
+            names = []
+            if not self._check(TokenType.RIGHT_BRACKET):
+                names.append(self._consume(TokenType.IDENTIFIER, "expect variable name"))
+                while self._match(TokenType.COMMA):
+                    names.append(self._consume(TokenType.IDENTIFIER, "expect variable name"))
+            self._consume(TokenType.RIGHT_BRACKET, "expect ']' in destructuring pattern")
+            self._consume(TokenType.EQUAL, "destructuring requires an initializer")
+            initializer = self._expression()
+            self._consume(TokenType.SEMICOLON, "expect ';' after var declaration")
+            return VarDestructure(names, initializer)
         name = self._consume(TokenType.IDENTIFIER, "expect variable name")
         initializer = None
         if self._match(TokenType.EQUAL):
