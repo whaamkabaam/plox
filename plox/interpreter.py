@@ -8,6 +8,7 @@ from plox.ast_nodes import (
     Function, Return, Class,
 )
 from plox.environment import Environment
+from plox.errors import LoxRuntimeError
 from plox.builtins import (
     LoxList, ListNative, LenNative, PushNative, PopNative, GetNative,
     MapNative, FilterNative, ReduceNative,
@@ -282,19 +283,19 @@ class Interpreter:
                 callee_val = self._evaluate(callee)
                 args = [self._evaluate(a) for a in arguments]
                 if not hasattr(callee_val, "call"):
-                    raise RuntimeError(f"can only call functions and classes (line {paren.line})")
+                    raise LoxRuntimeError(paren, "can only call functions and classes")
                 if len(args) != callee_val.arity():
-                    raise RuntimeError(f"expected {callee_val.arity()} args, got {len(args)} (line {paren.line})")
+                    raise LoxRuntimeError(paren, f"expected {callee_val.arity()} args, got {len(args)}")
                 return callee_val.call(self, args)
             case Get(object_expr, name):
                 obj = self._evaluate(object_expr)
                 if not isinstance(obj, LoxInstance):
-                    raise RuntimeError(f"only instances have properties (line {name.line})")
+                    raise LoxRuntimeError(name, "only instances have properties")
                 return obj.get(name)
             case Set(object_expr, name, value_expr):
                 obj = self._evaluate(object_expr)
                 if not isinstance(obj, LoxInstance):
-                    raise RuntimeError(f"only instances have fields (line {name.line})")
+                    raise LoxRuntimeError(name, "only instances have fields")
                 v = self._evaluate(value_expr)
                 obj.set(name, v)
                 return v
@@ -314,18 +315,18 @@ class Interpreter:
             case IndexGet(obj, bracket, index):
                 obj_val = self._evaluate(obj)
                 if not isinstance(obj_val, LoxList):
-                    raise RuntimeError(f"can only index lists (line {bracket.line})")
+                    raise LoxRuntimeError(bracket, "can only index lists")
                 idx = int(self._evaluate(index))
                 if idx < 0 or idx >= len(obj_val.elements):
-                    raise RuntimeError(f"index {idx} out of range (line {bracket.line})")
+                    raise LoxRuntimeError(bracket, f"index {idx} out of range")
                 return obj_val.elements[idx]
             case IndexSet(obj, bracket, index, value_expr):
                 obj_val = self._evaluate(obj)
                 if not isinstance(obj_val, LoxList):
-                    raise RuntimeError(f"can only index lists (line {bracket.line})")
+                    raise LoxRuntimeError(bracket, "can only index lists")
                 idx = int(self._evaluate(index))
                 if idx < 0 or idx >= len(obj_val.elements):
-                    raise RuntimeError(f"index {idx} out of range (line {bracket.line})")
+                    raise LoxRuntimeError(bracket, f"index {idx} out of range")
                 v = self._evaluate(value_expr)
                 obj_val.elements[idx] = v
                 return v
@@ -354,6 +355,8 @@ class Interpreter:
                 if t == TokenType.STAR:
                     return lv * rv
                 if t == TokenType.SLASH:
+                    if rv == 0:
+                        raise LoxRuntimeError(op, "division by zero")
                     return lv / rv
                 if t == TokenType.GREATER:
                     return lv > rv

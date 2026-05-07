@@ -4,6 +4,7 @@ from plox.scanner import Scanner
 from plox.parser import Parser
 from plox.interpreter import Interpreter
 from plox.resolver import Resolver
+from plox.errors import LoxRuntimeError
 
 
 def run(src, capsys):
@@ -118,6 +119,14 @@ def test_anonymous_function_as_call_arg(capsys):
     print d[2];
     """
     assert run(src, capsys) == "2\n6\n"
+
+
+def test_division_by_zero_raises_lox_error():
+    interp = Interpreter()
+    stmts = Parser(Scanner("print 1 / 0;").scan_tokens()).parse()
+    Resolver(interp).resolve(stmts)
+    with pytest.raises(LoxRuntimeError, match="division by zero"):
+        interp.interpret(stmts)
 
 
 def test_self_reference_in_var_init_errors():
