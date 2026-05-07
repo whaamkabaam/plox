@@ -129,6 +129,30 @@ def test_division_by_zero_raises_lox_error():
         interp.interpret(stmts)
 
 
+def test_string_plus_number_raises_lox_error():
+    interp = Interpreter()
+    stmts = Parser(Scanner('print "a" + 1;').scan_tokens()).parse()
+    Resolver(interp).resolve(stmts)
+    with pytest.raises(LoxRuntimeError, match="two numbers or two strings"):
+        interp.interpret(stmts)
+
+
+def test_minus_on_string_raises_lox_error():
+    interp = Interpreter()
+    stmts = Parser(Scanner('print "a" - 1;').scan_tokens()).parse()
+    Resolver(interp).resolve(stmts)
+    with pytest.raises(LoxRuntimeError, match="must be numbers"):
+        interp.interpret(stmts)
+
+
+def test_unary_minus_on_string_raises_lox_error():
+    interp = Interpreter()
+    stmts = Parser(Scanner('print -"a";').scan_tokens()).parse()
+    Resolver(interp).resolve(stmts)
+    with pytest.raises(LoxRuntimeError, match="must be a number"):
+        interp.interpret(stmts)
+
+
 def test_return_outside_function_errors():
     interp = Interpreter()
     stmts = Parser(Scanner("return 1;").scan_tokens()).parse()

@@ -341,6 +341,7 @@ class Interpreter:
             case Unary(op, right):
                 rv = self._evaluate(right)
                 if op.type == TokenType.MINUS:
+                    self._check_number_operand(op, rv)
                     return -rv
                 if op.type == TokenType.BANG:
                     return not self._is_truthy(rv)
@@ -349,22 +350,33 @@ class Interpreter:
                 rv = self._evaluate(right)
                 t = op.type
                 if t == TokenType.PLUS:
-                    return lv + rv
+                    if isinstance(lv, str) and isinstance(rv, str):
+                        return lv + rv
+                    if isinstance(lv, (int, float)) and isinstance(rv, (int, float)):
+                        return lv + rv
+                    raise LoxRuntimeError(op, "operands must be two numbers or two strings")
                 if t == TokenType.MINUS:
+                    self._check_number_operands(op, lv, rv)
                     return lv - rv
                 if t == TokenType.STAR:
+                    self._check_number_operands(op, lv, rv)
                     return lv * rv
                 if t == TokenType.SLASH:
+                    self._check_number_operands(op, lv, rv)
                     if rv == 0:
                         raise LoxRuntimeError(op, "division by zero")
                     return lv / rv
                 if t == TokenType.GREATER:
+                    self._check_number_operands(op, lv, rv)
                     return lv > rv
                 if t == TokenType.GREATER_EQUAL:
+                    self._check_number_operands(op, lv, rv)
                     return lv >= rv
                 if t == TokenType.LESS:
+                    self._check_number_operands(op, lv, rv)
                     return lv < rv
                 if t == TokenType.LESS_EQUAL:
+                    self._check_number_operands(op, lv, rv)
                     return lv <= rv
                 if t == TokenType.EQUAL_EQUAL:
                     return self._is_equal(lv, rv)
@@ -380,6 +392,16 @@ class Interpreter:
                 self._execute(stmt)
         finally:
             self.environment = previous
+
+    def _check_number_operand(self, op, value):
+        if isinstance(value, (int, float)):
+            return
+        raise LoxRuntimeError(op, "operand must be a number")
+
+    def _check_number_operands(self, op, lv, rv):
+        if isinstance(lv, (int, float)) and isinstance(rv, (int, float)):
+            return
+        raise LoxRuntimeError(op, "operands must be numbers")
 
     def _is_truthy(self, value):
         # Lox: only nil and false are falsy. 0 and "" are truthy.
