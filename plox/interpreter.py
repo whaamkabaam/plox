@@ -3,7 +3,7 @@ import time
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
+    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet, Lambda,
     Stmt, Print, Expression, Var, VarDestructure, Block, If, While,
     Function, Return, Class,
 )
@@ -329,6 +329,12 @@ class Interpreter:
                 v = self._evaluate(value_expr)
                 obj_val.elements[idx] = v
                 return v
+            case Lambda(params, body):
+                # build a synthetic Function declaration so LoxFunction
+                # can reuse its existing call machinery
+                anon_name = Token(TokenType.IDENTIFIER, "<lambda>", None, 0)
+                anon_decl = Function(anon_name, params, body)
+                return LoxFunction(anon_decl, self.environment)
             case Grouping(inner):
                 return self._evaluate(inner)
             case Unary(op, right):

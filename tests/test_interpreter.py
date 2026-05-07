@@ -102,6 +102,24 @@ def test_native_clock(capsys):
     assert run(src, capsys) == "ok\n"
 
 
+def test_anonymous_function_in_var(capsys):
+    src = """
+    var sq = fun (x) { return x * x; };
+    print sq(5);
+    """
+    assert run(src, capsys) == "25\n"
+
+
+def test_anonymous_function_as_call_arg(capsys):
+    src = """
+    var l = [1, 2, 3];
+    var d = map(l, fun (x) { return x * 2; });
+    print d[0];
+    print d[2];
+    """
+    assert run(src, capsys) == "2\n6\n"
+
+
 def test_self_reference_in_var_init_errors():
     # in Lox, `var a = a;` is a use-before-init in its own initializer
     # and the resolver must reject it

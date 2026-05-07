@@ -102,6 +102,12 @@ class IndexSet(Expr):
     value: Expr
 
 
+@dataclass(frozen=True)
+class Lambda(Expr):
+    params: list  # list of Tokens
+    body: list    # list of Stmts
+
+
 class Stmt:
     pass
 

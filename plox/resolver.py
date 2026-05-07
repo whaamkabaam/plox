@@ -1,7 +1,7 @@
 from plox.tokens import TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
+    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet, Lambda,
     Stmt, Print, Expression, Var, VarDestructure, Block, If, While,
     Function, Return, Class,
 )
@@ -145,3 +145,10 @@ class Resolver:
                 self._resolve_expr(obj)
                 self._resolve_expr(index)
                 self._resolve_expr(value)
+            case Lambda(params, body):
+                self._begin_scope()
+                for p in params:
+                    self._declare(p)
+                    self._define(p)
+                self.resolve(body)
+                self._end_scope()

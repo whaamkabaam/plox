@@ -1,7 +1,7 @@
 from plox.tokens import Token, TokenType
 from plox.ast_nodes import (
     Expr, Binary, Grouping, Literal, Unary, Variable, Assign, Logical, Call,
-    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet,
+    Get, Set, This, Super, ListLiteral, IndexGet, IndexSet, Lambda,
     Stmt, Print, Expression, Var, VarDestructure, Block, If, While,
     Function, Return, Class,
 )
@@ -21,11 +21,19 @@ class Parser:
     def _declaration(self):
         if self._match(TokenType.CLASS):
             return self._class_declaration()
-        if self._match(TokenType.FUN):
+        # only consume FUN as a named-function declaration if a NAME follows.
+        # `fun (...)` falls through to be parsed as a lambda expression.
+        if self._check(TokenType.FUN) and self._check_next(TokenType.IDENTIFIER):
+            self._advance()
             return self._function("function")
         if self._match(TokenType.VAR):
             return self._var_declaration()
         return self._statement()
+
+    def _check_next(self, type):
+        if self.current + 1 >= len(self.tokens):
+            return False
+        return self.tokens[self.current + 1].type == type
 
     def _class_declaration(self):
         name = self._consume(TokenType.IDENTIFIER, "expect class name")
@@ -292,6 +300,17 @@ class Parser:
                     elements.append(self._expression())
             self._consume(TokenType.RIGHT_BRACKET, "expect ']' after list elements")
             return ListLiteral(bracket, elements)
+        if self._match(TokenType.FUN):
+            self._consume(TokenType.LEFT_PAREN, "expect '(' after 'fun' for lambda")
+            params = []
+            if not self._check(TokenType.RIGHT_PAREN):
+                params.append(self._consume(TokenType.IDENTIFIER, "expect parameter name"))
+                while self._match(TokenType.COMMA):
+                    params.append(self._consume(TokenType.IDENTIFIER, "expect parameter name"))
+            self._consume(TokenType.RIGHT_PAREN, "expect ')' after parameters")
+            self._consume(TokenType.LEFT_BRACE, "expect '{' before lambda body")
+            body = self._block()
+            return Lambda(params, body)
         raise RuntimeError(f"expect expression, got {self._peek()}")
 
     def _match(self, *types):
