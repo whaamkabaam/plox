@@ -129,6 +129,36 @@ def test_division_by_zero_raises_lox_error():
         interp.interpret(stmts)
 
 
+def test_return_outside_function_errors():
+    interp = Interpreter()
+    stmts = Parser(Scanner("return 1;").scan_tokens()).parse()
+    with pytest.raises(LoxRuntimeError, match="top-level"):
+        Resolver(interp).resolve(stmts)
+
+
+def test_this_outside_class_errors():
+    interp = Interpreter()
+    stmts = Parser(Scanner("print this;").scan_tokens()).parse()
+    with pytest.raises(LoxRuntimeError, match="'this'"):
+        Resolver(interp).resolve(stmts)
+
+
+def test_super_in_class_without_superclass_errors():
+    interp = Interpreter()
+    src = "class A { foo() { super.foo(); } }"
+    stmts = Parser(Scanner(src).scan_tokens()).parse()
+    with pytest.raises(LoxRuntimeError, match="'super'"):
+        Resolver(interp).resolve(stmts)
+
+
+def test_return_value_from_init_errors():
+    interp = Interpreter()
+    src = "class A { init() { return 5; } }"
+    stmts = Parser(Scanner(src).scan_tokens()).parse()
+    with pytest.raises(LoxRuntimeError, match="initializer"):
+        Resolver(interp).resolve(stmts)
+
+
 def test_self_reference_in_var_init_errors():
     # in Lox, `var a = a;` is a use-before-init in its own initializer
     # and the resolver must reject it
